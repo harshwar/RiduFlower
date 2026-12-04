@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>2ndFlower — Typographic Flora</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <canvas id="canvas"></canvas>
+
+    <div id="hud" class="hud">
+      <div class="placard">
+        <h1 class="placard-title" id="flower-title">Rose Bouquet</h1>
+        <p class="placard-sub">Drag to spin · Scroll to zoom</p>
+      </div>
+
+      <div class="controls">
+        <button class="pill active" data-flower="rose">Rose Bouquet</button>
+        <button class="pill" data-flower="lily">Red Spider Lily</button>
+        <span class="divider"></span>
+        <button class="pill icon-btn" id="toggle-pause" title="Pause / Resume">
+          ❚❚
+        </button>
+        <button class="pill icon-btn" id="toggle-hud" title="Hide UI (H)">
+          ◌
+        </button>
+      </div>
+    </div>
+
+    <button id="restore-hud" class="restore-hud" title="Show UI (H)">
+      Show Info
+    </button>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
