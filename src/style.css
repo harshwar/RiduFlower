@@ -29,6 +29,65 @@ body {
   cursor: grabbing;
 }
 
+.intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at center,
+    rgba(26, 4, 9, 0.55) 0%,
+    rgba(16, 2, 6, 0.25) 100%
+  );
+  animation: introFadeOut 3.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.intro-text {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 500;
+  font-size: clamp(3rem, 9vw, 8.5rem);
+  letter-spacing: 0.03em;
+  line-height: 1.05;
+  text-align: center;
+  padding: 0 24px;
+  color: #fff0f2;
+  text-shadow: 0 0 40px rgba(255, 77, 102, 0.45), 0 8px 32px rgba(0, 0, 0, 0.65);
+  animation: introTextMotion 3.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes introTextMotion {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  22% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px) scale(1.02);
+  }
+}
+
+@keyframes introFadeOut {
+  0%,
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
 .hud {
   position: fixed;
   inset: 0;
