@@ -12,8 +12,8 @@ export function createTactilePass() {
     uniforms: {
       tDiffuse: { value: null },
       uTime: { value: 0 },
-      uGrainAmount: { value: 0.042 },
-      uAberration: { value: 0.0018 },
+      uGrainAmount: { value: 0.028 },
+      uAberration: { value: 0.0014 },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;

@@ -101,6 +101,65 @@ lilyMesh.visible = false;
 scene.add(roseMesh);
 scene.add(lilyMesh);
 
+// Ambient glowing particles & floating dust aura around the flowers
+const particleCount = 180;
+const pPositions = new Float32Array(particleCount * 3);
+const pSeeds = new Float32Array(particleCount * 3); // speed, phase, size
+for (let i = 0; i < particleCount; i++) {
+  const angle = Math.random() * Math.PI * 2;
+  const radius = 0.55 + Math.random() * 1.35;
+  pPositions[i * 3] = Math.cos(angle) * radius;
+  pPositions[i * 3 + 1] = -1.1 + Math.random() * 2.1;
+  pPositions[i * 3 + 2] = Math.sin(angle) * radius;
+
+  pSeeds[i * 3] = 0.18 + Math.random() * 0.28;
+  pSeeds[i * 3 + 1] = Math.random() * Math.PI * 2;
+  pSeeds[i * 3 + 2] = 0.6 + Math.random() * 1.4;
+}
+const particleGeo = new THREE.BufferGeometry();
+particleGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+particleGeo.setAttribute('aSeed', new THREE.BufferAttribute(pSeeds, 3));
+
+const particleMat = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 } },
+  vertexShader: /* glsl */ `
+    uniform float uTime;
+    attribute vec3 aSeed;
+    varying float vAlpha;
+    varying float vTint;
+    void main() {
+      float t = uTime * aSeed.x + aSeed.y;
+      vec3 p = position + vec3(
+        sin(t * 0.85) * 0.14,
+        mod(uTime * 0.07 + aSeed.y, 2.2) - 1.1,
+        cos(t * 0.75) * 0.14
+      );
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_PointSize = clamp((22.0 * aSeed.z) / -mv.z, 1.5, 5.5);
+      vAlpha = 0.25 + 0.5 * (0.5 + 0.5 * sin(t * 1.9));
+      vTint = fract(aSeed.y * 1.7);
+      gl_Position = projectionMatrix * mv;
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    varying float vAlpha;
+    varying float vTint;
+    void main() {
+      float d = length(gl_PointCoord - 0.5);
+      float a = smoothstep(0.5, 0.04, d) * vAlpha;
+      vec3 roseGold = vec3(1.0, 0.76, 0.58);
+      vec3 softCrimson = vec3(1.0, 0.32, 0.44);
+      vec3 col = mix(roseGold, softCrimson, vTint);
+      gl_FragColor = vec4(col, a * 0.75);
+    }
+  `,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+});
+const ambientParticles = new THREE.Points(particleGeo, particleMat);
+scene.add(ambientParticles);
+
 const flowerMeta = {
   rose: {
     mesh: roseMesh,
@@ -193,6 +252,7 @@ function animate(now) {
     simTime += dt;
     roseMesh.material.uniforms.uTime.value = simTime;
     lilyMesh.material.uniforms.uTime.value = simTime;
+    particleMat.uniforms.uTime.value = simTime;
     tactilePass.uniforms.uTime.value = simTime;
   }
 
