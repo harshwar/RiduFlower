@@ -8,6 +8,7 @@ const vertexShader = /* glsl */ `
 
   uniform float uTime;
   uniform float uSwaySpeed;
+  uniform float uBloom; // 0.0 -> 1.0 one-time bloom-in progress
   uniform vec4 uImpactPos[MAX_IMPACTS];   // xyz: world pos, w: radius
   uniform vec4 uImpactState[MAX_IMPACTS]; // x: vertical dip, y: shake, z: flex, w: active
 
@@ -62,9 +63,15 @@ const vertexShader = /* glsl */ `
       }
     }
 
-    vec3 localPos = vec3(position.xy * aScale, 0.0);
+    // One-time organic bloom-into-existence unfold (stem/center first -> outer petals)
+    float bloomOrder = clamp((aPos.y + 1.3) * 0.25 + aMeta.z * 0.45, 0.0, 0.85);
+    float b = clamp((uBloom * 1.45 - bloomOrder) / 0.6, 0.0, 1.0);
+    float bEase = 1.0 - pow(max(0.0, 1.0 - b), 3.0);
+
+    vec3 localPos = vec3(position.xy * aScale * bEase, 0.0);
     vec3 rotatedPos = rotateByQuat(localPos, aQuat);
-    vec3 worldPos = aPos + swayOffset + dropOffset + rotatedPos;
+    vec3 bloomPos = mix(vec3(aPos.x * 0.15, aPos.y - 0.18, aPos.z * 0.15), aPos, bEase);
+    vec3 worldPos = bloomPos + (swayOffset + dropOffset) * bEase + rotatedPos;
 
     vec3 worldNormal = rotateByQuat(vec3(0.0, 0.0, 1.0), aQuat);
 
@@ -122,8 +129,8 @@ const fragmentShader = /* glsl */ `
     float skyFill = clamp(dot(N, normalize(vec3(-0.3, 0.4, -0.8))) * 0.5 + 0.5, 0.0, 1.0);
     float bounce = clamp(dot(N, normalize(vec3(0.4, -0.7, 0.5))) * 0.5 + 0.5, 0.0, 1.0);
 
-    // Crisp luminous rim light along petal edges
-    float fresnel = pow(1.0 - abs(dot(N, V)), 2.2);
+    // Crisp luminous rim light along petal edges (guard against negative base in pow)
+    float fresnel = pow(max(0.0, 1.0 - abs(dot(N, V))), 2.2);
     float backLit = pow(clamp(dot(-V, L) * 0.5 + 0.5, 0.0, 1.0), 2.8);
     float sunRim = (fresnel * 0.75 + backLit * 0.4) * (0.2 + 0.8 * exposure);
 
@@ -206,6 +213,7 @@ export function createTypographicMesh(instances, atlasTexture, sunDir) {
     uniforms: {
       uTime: { value: 0 },
       uSwaySpeed: { value: 1.0 },
+      uBloom: { value: 1.0 },
       uAtlas: { value: atlasTexture },
       uSunDir: { value: sunDir.clone().normalize() },
       uSunColor: { value: new THREE.Color('#ffd082') },

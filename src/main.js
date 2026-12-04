@@ -102,6 +102,9 @@ const lilyData = generateTypographicSpiderLily({ seed: 7077 });
 const roseMesh = createTypographicMesh(roseData.instances, atlasTexture, sunDir);
 const lilyMesh = createTypographicMesh(lilyData.instances, atlasTexture, sunDir);
 
+roseMesh.material.uniforms.uBloom.value = 0.0;
+lilyMesh.material.uniforms.uBloom.value = 0.0;
+
 lilyMesh.visible = false;
 scene.add(roseMesh);
 scene.add(lilyMesh);
@@ -189,12 +192,22 @@ const flowerMeta = {
 const titleEl = document.getElementById('flower-title');
 const countEl = document.getElementById('glyph-count');
 
+// One-time bloom state per flower
+const bloomState = {
+  rose: { started: false, done: false, progress: 0 },
+  lily: { started: false, done: false, progress: 0 },
+};
+
 function setActiveFlower(key) {
   const meta = flowerMeta[key];
   if (!meta) return;
 
   roseMesh.visible = key === 'rose';
   lilyMesh.visible = key === 'lily';
+
+  if (key === 'lily' && !bloomState.lily.started) {
+    bloomState.lily.started = true;
+  }
 
   if (titleEl) titleEl.textContent = meta.title;
   if (countEl) countEl.textContent = meta.count.toLocaleString();
@@ -263,6 +276,22 @@ function animate(now) {
 
   if (!paused) {
     simTime += dt;
+
+    // One thing at a time: wait until "Goodmorning Bebo" finishes fading (3.4s), then slowly bloom
+    if (!bloomState.rose.started && simTime >= 3.4) {
+      bloomState.rose.started = true;
+    }
+    if (bloomState.rose.started && !bloomState.rose.done) {
+      bloomState.rose.progress = Math.min(1, bloomState.rose.progress + dt * 0.24);
+      roseMesh.material.uniforms.uBloom.value = bloomState.rose.progress;
+      if (bloomState.rose.progress >= 1) bloomState.rose.done = true;
+    }
+    if (bloomState.lily.started && !bloomState.lily.done) {
+      bloomState.lily.progress = Math.min(1, bloomState.lily.progress + dt * 0.24);
+      lilyMesh.material.uniforms.uBloom.value = bloomState.lily.progress;
+      if (bloomState.lily.progress >= 1) bloomState.lily.done = true;
+    }
+
     if (roseMesh.visible) roseMesh.material.uniforms.uTime.value = simTime;
     if (lilyMesh.visible) lilyMesh.material.uniforms.uTime.value = simTime;
     particleMat.uniforms.uTime.value = simTime;
