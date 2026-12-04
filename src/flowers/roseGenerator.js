@@ -125,8 +125,8 @@ function addRoseToBouquet({
       const asym = (rng() - 0.5) * 0.12;
 
       const rStart = (L.r0 + p * L.rStep) * bloomScale;
-      const vSteps = Math.round(vStepsBase + L.layer * 5);
-      const charSize = (0.025 + L.layer * 0.004) * Math.max(0.88, bloomScale);
+      const vSteps = Math.round(vStepsBase + L.layer * 3);
+      const charSize = (0.032 + L.layer * 0.005) * Math.max(0.88, bloomScale);
 
       const evalLocalPetal = (uFrac, v) => {
         const arcEnv = 0.32 + 0.68 * Math.sin(Math.pow(v, 0.5) * Math.PI * 0.60);
@@ -159,7 +159,7 @@ function addRoseToBouquet({
         const v = iv / vSteps;
         const arcEnv = 0.32 + 0.68 * Math.sin(Math.pow(v, 0.5) * Math.PI * 0.60);
         const approxArcLen = (rStart + L.cupTop * bloomScale * v) * (arcVar * 2 * arcEnv);
-        const uCount = Math.max(7, Math.round(approxArcLen / (charSize * 0.52)));
+        const uCount = Math.max(6, Math.round(approxArcLen / (charSize * 0.64)));
 
         for (let iu = 0; iu < uCount; iu++) {
           const uFrac = uCount === 1 ? 0 : (iu / (uCount - 1)) * 2 - 1;
@@ -296,7 +296,7 @@ export function generateTypographicRose({ seed = 2026 } = {}) {
       instances,
       ...spec,
       stemWaist,
-      vStepsBase: 19,
+      vStepsBase: 12,
     });
   }
 

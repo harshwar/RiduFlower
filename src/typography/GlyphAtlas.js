@@ -11,8 +11,8 @@ export const GLYPH_COUNT = ATLAS_COLS * ATLAS_ROWS;
  * Generates a high-resolution procedural glyph atlas on an offscreen canvas.
  * Purely procedural — no external image textures.
  */
-export function createGlyphAtlas(maxAnisotropy = 8) {
-  const cellSize = 128;
+export function createGlyphAtlas(maxAnisotropy = 4) {
+  const cellSize = 64;
   const width = ATLAS_COLS * cellSize;
   const height = ATLAS_ROWS * cellSize;
 
@@ -40,7 +40,7 @@ export function createGlyphAtlas(maxAnisotropy = 8) {
       : `700 ${Math.floor(cellSize * 0.76)}px "Courier New", Consolas, monospace`;
 
     // Bold stroke thickens glyphs so dense clusters read as cohesive sculpture
-    ctx.lineWidth = 3.2;
+    ctx.lineWidth = 1.8;
     ctx.strokeStyle = 'rgba(255,255,255,0.82)';
     ctx.strokeText(ch, cx, cy);
     ctx.fillText(ch, cx, cy);

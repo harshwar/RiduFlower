@@ -1,16 +1,10 @@
 import * as THREE from 'three';
 import { ATLAS_COLS, ATLAS_ROWS, GLYPH_COUNT } from './GlyphAtlas.js';
 
-export const MAX_DROPLET_IMPACTS = 8;
-
 const vertexShader = /* glsl */ `
-  #define MAX_IMPACTS 8
-
   uniform float uTime;
   uniform float uSwaySpeed;
   uniform float uBloom; // 0.0 -> 1.0 one-time bloom-in progress
-  uniform vec4 uImpactPos[MAX_IMPACTS];   // xyz: world pos, w: radius
-  uniform vec4 uImpactState[MAX_IMPACTS]; // x: vertical dip, y: shake, z: flex, w: active
 
   attribute vec3 aPos;
   attribute vec4 aQuat;
@@ -43,26 +37,6 @@ const vertexShader = /* glsl */ `
       cos(t * 0.7 + phase + aPos.x * 0.35) * 0.021
     ) * swayAmp;
 
-    // Physical water-droplet impact & weight deformation on petals/leaves
-    vec3 dropOffset = vec3(0.0);
-    if (swayAmp > 0.05) {
-      for (int i = 0; i < MAX_IMPACTS; i++) {
-        vec4 imp = uImpactPos[i];
-        vec4 st = uImpactState[i];
-        if (st.w > 0.5) {
-          float dist = distance(aPos, imp.xyz);
-          if (dist < imp.w) {
-            float falloff = smoothstep(imp.w, 0.0, dist);
-            falloff = falloff * falloff;
-            float flex = clamp(swayAmp, 0.25, 1.55) * st.z;
-            dropOffset.y += st.x * falloff * flex;
-            dropOffset.x += st.y * falloff * flex * 0.45;
-            dropOffset.z += st.y * falloff * flex * 0.35;
-          }
-        }
-      }
-    }
-
     // One-time organic bloom-into-existence unfold (stem/center first -> outer petals)
     float bloomOrder = clamp((aPos.y + 1.3) * 0.25 + aMeta.z * 0.45, 0.0, 0.85);
     float b = clamp((uBloom * 1.45 - bloomOrder) / 0.6, 0.0, 1.0);
@@ -71,7 +45,7 @@ const vertexShader = /* glsl */ `
     vec3 localPos = vec3(position.xy * aScale * bEase, 0.0);
     vec3 rotatedPos = rotateByQuat(localPos, aQuat);
     vec3 bloomPos = mix(vec3(aPos.x * 0.15, aPos.y - 0.18, aPos.z * 0.15), aPos, bEase);
-    vec3 worldPos = bloomPos + (swayOffset + dropOffset) * bEase + rotatedPos;
+    vec3 worldPos = bloomPos + swayOffset * bEase + rotatedPos;
 
     vec3 worldNormal = rotateByQuat(vec3(0.0, 0.0, 1.0), aQuat);
 
@@ -204,9 +178,6 @@ export function createTypographicMesh(instances, atlasTexture, sunDir) {
 
   geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.5, 0), 12);
 
-  const impactPosArr = Array.from({ length: MAX_DROPLET_IMPACTS }, () => new THREE.Vector4());
-  const impactStateArr = Array.from({ length: MAX_DROPLET_IMPACTS }, () => new THREE.Vector4());
-
   const material = new THREE.ShaderMaterial({
     vertexShader,
     fragmentShader,
@@ -219,8 +190,6 @@ export function createTypographicMesh(instances, atlasTexture, sunDir) {
       uSunColor: { value: new THREE.Color('#ffd082') },
       uAtlasCols: { value: ATLAS_COLS },
       uAtlasRows: { value: ATLAS_ROWS },
-      uImpactPos: { value: impactPosArr },
-      uImpactState: { value: impactStateArr },
     },
     side: THREE.DoubleSide,
     transparent: false,

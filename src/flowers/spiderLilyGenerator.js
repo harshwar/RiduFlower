@@ -118,9 +118,9 @@ export function generateTypographicSpiderLily({ seed = 7077 } = {}) {
           .add(new THREE.Vector3(0, drop, 0));
       };
 
-      // Dense, bigger tepal ribbons
-      const uSteps = 58;
-      const charSize = 0.030;
+      // Dense, bigger tepal ribbons (optimized count with crisp larger scale)
+      const uSteps = 34;
+      const charSize = 0.036;
 
       for (let iu = 1; iu <= uSteps; iu++) {
         const u = iu / uSteps;
@@ -131,7 +131,7 @@ export function generateTypographicSpiderLily({ seed = 7077 } = {}) {
         const normal = new THREE.Vector3().crossVectors(sideLocal, tangent).normalize();
 
         const halfW = 0.088 * Math.sin(Math.pow(u, 0.5) * Math.PI * 0.96);
-        const vCount = u > 0.88 ? 5 : 7;
+        const vCount = u > 0.88 ? 3 : 5;
 
         for (let iv = 0; iv < vCount; iv++) {
           const vFrac = vCount === 1 ? 0 : (iv / (vCount - 1)) * 2 - 1;
@@ -201,7 +201,7 @@ export function generateTypographicSpiderLily({ seed = 7077 } = {}) {
         .add(new THREE.Vector3(0, 0.56, 0));
 
       const stamenCurve = new THREE.CatmullRomCurve3([p0, p1, p2, p3]);
-      const stSteps = 56;
+      const stSteps = 34;
 
       for (let k = 1; k <= stSteps; k++) {
         const u = k / stSteps;

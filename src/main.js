@@ -15,11 +15,11 @@ import { createTactilePass } from './postprocessing/TactilePass.js';
 const canvas = document.getElementById('canvas');
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: true,
+  antialias: false,
   powerPreference: 'high-performance',
 });
 const isMobile = window.innerWidth < 768;
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.25 : 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -72,20 +72,22 @@ controls.minPolarAngle = 0.15;
 controls.maxPolarAngle = Math.PI - 0.15;
 controls.update();
 
-// Post-processing: half-res bloom for ~60% faster GPU post-processing without quality loss
+// Post-processing: skip multi-pass bloom on mobile for smooth 60fps; quarter-res bloom on desktop
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 
 const bloomPass = new UnrealBloomPass(
   new THREE.Vector2(
-    Math.max(1, Math.floor(window.innerWidth * 0.5)),
-    Math.max(1, Math.floor(window.innerHeight * 0.5))
+    Math.max(1, Math.floor(window.innerWidth * 0.35)),
+    Math.max(1, Math.floor(window.innerHeight * 0.35))
   ),
   0.22,
   0.42,
   0.76
 );
-composer.addPass(bloomPass);
+if (!isMobile) {
+  composer.addPass(bloomPass);
+}
 
 const tactilePass = createTactilePass();
 composer.addPass(tactilePass);
@@ -93,7 +95,7 @@ composer.addPass(new OutputPass());
 
 // Build procedural glyph atlas & both 3D typographic flowers
 const maxAniso = renderer.capabilities.getMaxAnisotropy();
-const atlasTexture = createGlyphAtlas(Math.min(8, maxAniso));
+const atlasTexture = createGlyphAtlas(Math.min(4, maxAniso));
 const sunDir = new THREE.Vector3(-0.65, 0.65, 0.45).normalize();
 
 const roseData = generateTypographicRose({ seed: 2026 });
@@ -198,6 +200,17 @@ const bloomState = {
   lily: { started: false, done: false, progress: 0 },
 };
 
+const introOverlay = document.getElementById('intro-overlay');
+if (introOverlay) {
+  introOverlay.addEventListener(
+    'animationend',
+    () => {
+      bloomState.rose.started = true;
+    },
+    { once: true }
+  );
+}
+
 function setActiveFlower(key) {
   const meta = flowerMeta[key];
   if (!meta) return;
@@ -259,10 +272,12 @@ window.addEventListener('resize', () => {
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   const mobile = w < 768;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobile ? 1.5 : 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobile ? 1.25 : 1.5));
   renderer.setSize(w, h);
   composer.setSize(w, h);
-  bloomPass.setSize(Math.max(1, Math.floor(w * 0.5)), Math.max(1, Math.floor(h * 0.5)));
+  if (!isMobile) {
+    bloomPass.setSize(Math.max(1, Math.floor(w * 0.35)), Math.max(1, Math.floor(h * 0.35)));
+  }
 });
 
 // Seamless ambient animation loop
@@ -277,8 +292,8 @@ function animate(now) {
   if (!paused) {
     simTime += dt;
 
-    // One thing at a time: wait until "Goodmorning Bebo" finishes fading (3.4s), then slowly bloom
-    if (!bloomState.rose.started && simTime >= 3.4) {
+    // Fallback trigger if CSS animationend hasn't fired yet
+    if (!bloomState.rose.started && simTime >= 3.6) {
       bloomState.rose.started = true;
     }
     if (bloomState.rose.started && !bloomState.rose.done) {
