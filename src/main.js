@@ -18,7 +18,8 @@ const renderer = new THREE.WebGLRenderer({
   antialias: true,
   powerPreference: 'high-performance',
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+const isMobile = window.innerWidth < 768;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -53,13 +54,9 @@ const bgMat = new THREE.ShaderMaterial({
 });
 scene.add(new THREE.Mesh(bgGeo, bgMat));
 
-const camera = new THREE.PerspectiveCamera(
-  38,
-  window.innerWidth / window.innerHeight,
-  0.1,
-  45
-);
-camera.position.set(0.2, 0.42, 3.65);
+const aspect = window.innerWidth / window.innerHeight;
+const camera = new THREE.PerspectiveCamera(38, aspect, 0.1, 45);
+camera.position.set(0.2, 0.42, aspect < 1 ? 4.85 : 3.65);
 
 // Camera anchored to the active flower so you can freely spin & inspect it
 const controls = new OrbitControls(camera, canvas);
